@@ -1,0 +1,17 @@
+node_modules/
+data/
+models/
+backups/
+.codex/
+.env*
+.npmrc
+*.db*
+*.sqlite*
+*.ndjson
+*.jsonl
+sources.json
+*.log
+*.part
+*.zip
+.DS_Store
+Thumbs.db
