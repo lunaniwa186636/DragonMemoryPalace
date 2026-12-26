@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "dragon-palace",
+            "tool": "on_prompt",
+            "input": { "prompt": "${prompt}" },
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

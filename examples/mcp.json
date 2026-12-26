@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "dragon-palace": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/dragonsmemorypalace/palace.mjs",
+        "serve"
+      ]
+    }
+  }
+}

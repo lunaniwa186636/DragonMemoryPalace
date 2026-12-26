@@ -1,0 +1,22 @@
+{
+  "name": "dragonsmemorypalace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node palace.mjs serve",
+    "models": "node setup-model.mjs",
+    "demo": "node palace.mjs demo",
+    "review": "node review.mjs",
+    "test": "node --test mood.test.mjs archive.test.mjs automatic.test.mjs history.test.mjs projects.test.mjs plasticity.test.mjs chat-learning.test.mjs sleep.test.mjs multilingual.test.mjs && node test.mjs"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-node": "1.22.0"
+  },
+  "description": "Local-first multilingual memory for MCP clients · 中英日共享记忆",
+  "license": "MIT"
+}

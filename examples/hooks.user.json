@@ -1,0 +1,18 @@
+{
+  "description": "龙之忆宫 · 本机自动记忆。按规则保存偏好，项目专用心境由原钩子处理。",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "dragon-palace",
+            "tool": "on_memory_prompt",
+            "input": { "prompt": "${prompt}", "cwd": "${cwd}" },
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
