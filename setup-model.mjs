@@ -19,6 +19,13 @@ async function install(dir,base,manifest){
   }
 }
 const base="https://www.modelscope.cn/models/Xenova/";
+await install(new URL('./models/clip/',import.meta.url),base+'clip-vit-base-patch32/resolve/master/',{
+  'onnx/vision_model_quantized.onnx':'583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299',
+  'onnx/text_model_quantized.onnx':'73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a',
+  'tokenizer.json':'f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd',
+  'tokenizer_config.json':'60ba2912bc6344c94bc16bbdec27fa1209409167b6f2fdf3cfe9e65462ea3967',
+  'preprocessor_config.json':'6f638fb9401a6d6296feff533ee7efe657b787c49f954f82f5906b36ef2a1b1f'
+});
 const dir = new URL('./models/bge-small-zh/', import.meta.url);
 const manifest = {
   'onnx/model_quantized.onnx':'15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc',

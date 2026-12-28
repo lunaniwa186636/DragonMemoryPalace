@@ -101,3 +101,12 @@ test('手动点亮使用现有记忆向量，旧 ID 不可写入，保留评分�
   await assert.rejects(p.operate('rekindle',{id}),/更新/);
   assert.equal((await p.operate('state')).items[0].strength,.6);
 });
+
+test('v1.0.0 的旧分类名可用于 move_memory 和 weave_dream',async t=>{
+  const p=open();t.after(()=>p.close());
+  const {id}=await p.run('remember',{topic:'出游日记',note:'在海边散步。'});
+  await p.run('move_memory',{id,room:'时光回廊'});
+  assert.equal((await p.operate('state')).items.find(m=>m.id===id).room,'摩涅莫绪涅回廊');
+  const r=await p.run('weave_dream',{ticket:'expired',topic:'海边散步',note:'我沿着海岸走了一圈。',room:'时光回廊'});
+  assert.equal(r.queued,false);
+});

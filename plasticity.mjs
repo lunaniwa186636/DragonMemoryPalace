@@ -81,17 +81,15 @@ export function openPlasticity(db,clock=Date.now){
     save.run(item.id,next,now,head,JSON.stringify(clipped));
     return {strength:round(next),fast:round(Math.tanh(dot(clipped,h)))};
   }
+  const blocked=db.prepare("SELECT 1 FROM pair WHERE a=? AND b=? AND status<>'linked'");
   function snapshot(state,h){
-    const now=clock(), nodes=new Map(), graph=new Map(), blocked=new Map();
+    const now=clock(), nodes=new Map(), graph=new Map(), cache=new Map();
     const rows=new Map(db.prepare('SELECT * FROM adaptive_memory').all().map(r=>[r.id,r]));
     for(const item of state.items){
       const {strength,weights}=node(item,now,rows.get(item.id));
       item.strength=round(strength);
       nodes.set(item.id,{item,fast:h?Math.tanh(dot(weights,h)):0});
-      graph.set(item.id,[]);blocked.set(item.id,new Set());
-    }
-    if(h)for(const p of db.prepare("SELECT a,b FROM pair WHERE status<>'linked'").all()){
-      blocked.get(p.a)?.add(p.b);blocked.get(p.b)?.add(p.a);
+      graph.set(item.id,[]);
     }
     const edges=new Map(db.prepare('SELECT * FROM adaptive_link').all().map(p=>[p.a+'|'+p.b,p]));
     for(const p of state.pairs){
@@ -104,22 +102,30 @@ export function openPlasticity(db,clock=Date.now){
     const byWeight=(x,y)=>y.weight-x.weight||x.id.localeCompare(y.id);
     for(const list of graph.values())list.sort(byWeight);
     function paths(id){
+      if(cache.has(id))return cache.get(id);
       const direct=graph.get(id)??[], indirect=new Map();
-      const seen=new Set([id,...direct.map(e=>e.id),...(blocked.get(id)??[])]);
+      const seen=new Set([id,...direct.map(e=>e.id)]);
       for(const first of direct.slice(0,5)){
         for(const second of graph.get(first.id).slice(0,5)){
           const weight=round(0.5*first.weight*second.weight);
           if(seen.has(second.id)||weight<0.08||weight<=(indirect.get(second.id)?.weight??0))continue;
+          // 只查实际两跳端点；待审、已忽略的边都禁止绕行。
+          if(blocked.get(...[id,second.id].sort())){seen.add(second.id);continue}
           indirect.set(second.id,{id:second.id,weight,via:first.id});
         }
       }
-      return [...direct.slice(0,5),...[...indirect.values()].sort(byWeight).slice(0,2)];
+      const result=[...direct.slice(0,5),...[...indirect.values()].sort(byWeight).slice(0,2)];
+      cache.set(id,result);
+      return result;
     }
-    // 只从原始首位候选传播一次，关联不能把未通过检索门槛的正文推入结果。
+    // 从原始前三名分别走最多两跳，不反复传播，也不引入未通过门槛的正文。
     function rank(candidates){
-      const anchor=candidates.reduce((best,c)=>!best||c.score>best.score?c:best,null);
-      if(!anchor)return;
-      const boosts=new Map(paths(anchor.row.id).map(p=>[p.id,p.weight]));
+      const anchors=candidates.slice().sort((a,b)=>b.score-a.score).slice(0,3);
+      const boosts=new Map();
+      for(const [i,anchor] of anchors.entries())for(const p of paths(anchor.row.id)){
+        if(p.id===anchors[0].row.id)continue;
+        boosts.set(p.id,Math.max(boosts.get(p.id)??0,p.weight/(i+1)));
+      }
       for(const c of candidates){
         const n=nodes.get(c.row.id);
         if(!n)continue;

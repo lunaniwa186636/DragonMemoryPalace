@@ -50,6 +50,11 @@ export function decide(prompt) {
   control.set('恢复睡梦整理','sleepResume');
   control.set('睡梦整理状态','sleepStatus');
   control.set('立即睡梦整理','sleepNow');
+  for(const [label,stem] of [['情景记忆','episode'],['自发联想','assoc']]){
+    control.set('暂停'+label,stem+'Pause');
+    control.set('恢复'+label,stem+'Resume');
+    control.set(label+'状态','status');
+  }
   if (control.has(simple)) return {kind:'control',command:control.get(simple)};
   const explicit = simple.replace(/^(?:请|请你|帮我)?(?:记住|记一下)[,:]?/u,'');
   const prefix = /^(?:我希望|我想|请你|请)?(?:以后|今后|往后|从现在开始|之后|每次)/u;
@@ -64,9 +69,10 @@ export function decide(prompt) {
   if (text.length > 120 || !/[\p{L}]/u.test(text)) return {kind:'skip'};
   if (/^(?:我回来[啦了]|我是谁|我叫什么名字|我叫什么|还记得我吗|你还记得我吗|你怎么称呼我)\?*$/u.test(simple))
     return {kind:'identity'};
-  if (/推荐|想听|想喝|想吃|喜欢什么|爱听|平时|最喜欢|喜好|适合我|帮我选|什么|哪种|哪首|哪本/u.test(text)) {
-    const subject = subjects.find(([re])=>re.test(text));
-    if (subject && !coding.test(text)) return {kind:'recall',query:text,category:subject[1]};
+  if (/推荐|想听|想喝|想吃|喜欢什么|爱听|平时|最喜欢|喜好|适合我|帮我选|什么|哪种|哪首|哪本|你挑|你来选|你来挑/u.test(text)) {
+    const categories=subjects.filter(([re])=>re.test(text)).map(([,name])=>name);
+    if (categories.length && !coding.test(text)) return {kind:'recall',query:text,category:categories[0],
+      ...(categories.length>1?{categories:categories.slice(0,3)}:{})};
   }
   if (other)return other;
   if(text.length<=120 && /我的.{1,32}(?:哪|什么|叫|几|多少|谁|怎么)|我.{0,24}(?:叫什么|叫什么名字|去哪里|在哪里|哪种|什么|几点|几月|哪天)/u.test(text))

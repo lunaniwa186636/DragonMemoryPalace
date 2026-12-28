@@ -1,6 +1,6 @@
 import { cosine, modelId } from './semantic.mjs';
 
-export const rooms = ['王座厅','图书馆','花园','工坊','时光回廊','宝库','观星台','迎宾厅'];
+export const rooms = ['王座厅','图书馆','花园','工坊','摩涅莫绪涅回廊','宝库','观星台','迎宾厅'];
 export const traits = {
   warmth:['语气克制直接。','语气自然。','语气亲切温暖。'],
   detail:['优先简短回答。','按问题的需要展开。','尽量说明原因并给出例子。'],
@@ -26,8 +26,13 @@ export function openArchive(db) {
   db.exec('CREATE TABLE IF NOT EXISTS placement(id TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE, room TEXT NOT NULL);'+
     'CREATE TABLE IF NOT EXISTS style(axis TEXT PRIMARY KEY, level INTEGER NOT NULL CHECK(level BETWEEN -2 AND 2));'+
     'CREATE TABLE IF NOT EXISTS pair(a TEXT REFERENCES memory(id) ON DELETE CASCADE, b TEXT REFERENCES memory(id) ON DELETE CASCADE, score REAL NOT NULL, status TEXT NOT NULL, PRIMARY KEY(a,b),CHECK(a<b));');
+  // Only migrate placement keys. Memory IDs, versions and links stay intact.
+  const legacy='时光回廊', hall='摩涅莫绪涅回廊';
+  if(db.prepare('SELECT 1 FROM placement WHERE room=? LIMIT 1').get(legacy))
+    db.prepare('UPDATE placement SET room=? WHERE room=?').run(hall,legacy);
   const put=db.prepare('INSERT OR REPLACE INTO placement VALUES(?,?)');
   function place(id,room) {
+    if(room===legacy)room=hall;
     if (!rooms.includes(room)) throw Error('未知房间');
     if (!db.prepare('SELECT 1 FROM memory WHERE id=?').get(id)) throw Error('记忆已变更，请刷新');
     put.run(id,room);
@@ -35,7 +40,7 @@ export function openArchive(db) {
   }
   // 不重写旧版记忆。尚未手动分类的条目在读取时推断房间。
   const list=()=>db.prepare('SELECT m.*,p.room FROM memory m LEFT JOIN placement p ON m.id=p.id ORDER BY m.updated DESC')
-    .all().map(m=>({...m,room:m.room??classify(m.topic,m.note)}));
+    .all().map(m=>({...m,room:m.room===legacy?hall:m.room??classify(m.topic,m.note)}));
   function profile(){
     const values={warmth:0,detail:0,initiative:0};
     for(const row of db.prepare('SELECT * FROM style').all()) if(Object.hasOwn(traits,row.axis)) values[row.axis]=row.level;
@@ -56,6 +61,10 @@ export function openArchive(db) {
     return {text:text?'交流风格参考，当前要求及已明确的具体偏好优先。'+text:'',changed:!!cue};
   }
   const allPairs = () => db.prepare("SELECT * FROM pair WHERE status<>'ignored' ORDER BY score DESC,a,b").all();
+  // 召回不需要待审列表。稀疏索引只为已确认边付出空间。
+  db.exec("CREATE INDEX IF NOT EXISTS pair_linked ON pair(a,b) WHERE status='linked'");
+  const links=db.prepare("SELECT * FROM pair WHERE status='linked'");
+  const recallState=()=>({items:list(),pairs:links.all()});
   // 每轮只处理一小批向量对，主动让出事件循环，避免阻塞工具请求。
   let running,dirty=false,timer,closed=false;
   async function scan(){
@@ -107,6 +116,6 @@ export function openArchive(db) {
     return {rooms,items:list(),pairs:allPairs(),profile:profile(),
       feedback:db.prepare('SELECT count(*) AS total,coalesce(sum(helpful),0) AS useful FROM rating').get()};
   }
-  return {state,place,profile,adjust,styleHint,review,dream,schedule,
+  return {state,recallState,place,profile,adjust,styleHint,review,dream,schedule,
     close(){closed=true;clearTimeout(timer)}};
 }

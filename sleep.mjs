@@ -27,7 +27,7 @@ function local(s) {
     [/^我(?:的目标是|打算长期|一直想学会|计划学会)(.+)$/u,'个人目标','图书馆'],
     [/^我(?:的梦想是|一直梦想着|梦想着)(.+)$/u,'梦想','观星台'],
     [/^我(?:想做一个|想设计一个|想创作一部|有个创意[, ]*)(.+)$/u,'创作构想','观星台'],
-    [/^我们?(?:今天)?(?:终于|第一次)(?:一起)?完成了(.+)$/u,'完成纪念','时光回廊'],
+    [/^我们?(?:今天)?(?:终于|第一次)(?:一起)?完成了(.+)$/u,'完成纪念','摩涅莫绪涅回廊'],
     [/^我(?:最珍惜的是|永远想记住|最难忘的是)(.+)$/u,'珍贵时刻','宝库'],
     [/^我(?:一直偏爱|一直很喜欢|最喜欢的是)(.+)$/u,'长期喜好','花园']
   ];
@@ -113,6 +113,7 @@ export function openSleep(db,enabled,vectorize,archive,clock){
       additionalContext:[result.hookSpecificOutput?.additionalContext,hint].filter(Boolean).join('\n')}};
   }
   function submit({ticket,topic,note,room}){
+    if(room==='时光回廊')room='摩涅莫绪涅回廊';
     const evidence=tickets.get(ticket);
     if(!active()||!evidence||clock()-evidence.at>=idle||evidence.version!==epoch())return {queued:false};
     const words=s=>s.toLowerCase().match(/[a-z]{3,}/g)??[];

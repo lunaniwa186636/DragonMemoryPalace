@@ -1,6 +1,6 @@
 {
   "name": "dragonsmemorypalace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,12 +11,16 @@
     "models": "node setup-model.mjs",
     "demo": "node palace.mjs demo",
     "review": "node review.mjs",
-    "test": "node --test mood.test.mjs archive.test.mjs automatic.test.mjs history.test.mjs projects.test.mjs plasticity.test.mjs chat-learning.test.mjs sleep.test.mjs multilingual.test.mjs && node test.mjs"
+    "test": "node --test evidence.test.mjs retrieval.test.mjs mood.test.mjs archive.test.mjs automatic.test.mjs history.test.mjs projects.test.mjs plasticity.test.mjs chat-learning.test.mjs sleep.test.mjs multilingual.test.mjs episodes.test.mjs folios.test.mjs && node test.mjs",
+    "setup": "node setup-model.mjs"
   },
   "dependencies": {
     "@huggingface/tokenizers": "0.2.0",
-    "onnxruntime-node": "1.22.0"
+    "@napi-rs/canvas": "1.2.1",
+    "fflate": "0.8.4",
+    "onnxruntime-node": "1.22.0",
+    "pdfjs-dist": "6.5.438"
   },
-  "description": "Local-first multilingual memory for MCP clients · 中英日共享记忆",
-  "license": "MIT"
+  "license": "MIT",
+  "description": "Local-first multilingual memory for MCP clients · 中英日共享记忆"
 }

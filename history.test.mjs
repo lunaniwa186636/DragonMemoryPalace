@@ -46,6 +46,11 @@ test('历史与个人偏好隔离，钩子不注入原文，模拟库不连接�
   assert.match(JSON.stringify(hint),/search_history/);
   assert.doesNotMatch(JSON.stringify(hint),/XYZ|爵士乐/);
   assert.equal((await p.run('search_history',{query:'爵士'})).matches[0].role,'user');
+  assert.equal((await p.run('search_history',{query:'爵士'})).matches[0].context,undefined);
+  const around=(await p.run('search_history',{query:'爵士',context:true})).matches[0].context;
+  assert.deepEqual(around.map(x=>[x.role,x.seq]),[['assistant',1]]);
+  assert.doesNotMatch(JSON.stringify(around),/exampleOnlyTestValue|关于ABC/);
+  await assert.rejects(p.run('search_history',{query:'爵士',context:'yes'}),/context/);
   assert.equal((await isolated.run('search_history',{query:'XYZ'})).available,false);
   assert.equal((await isolated.operate('history')).threads.length,0);
  }finally{isolated.close();p.close()}

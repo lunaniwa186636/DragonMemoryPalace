@@ -28,11 +28,11 @@ async function session(test) {
   }
   try {
     const init=await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}});
-    assert.equal(init.serverInfo.version,'1.0.0');
+    assert.equal(init.serverInfo.version,'1.1.0');
     assert.equal(init.protocolVersion,'2025-06-18');
     child.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
     const names = (await rpc('tools/list')).tools.map(t => t.name);
-    assert.deepEqual(names.sort(),['dream','feedback','forget','memory_status','mood_event','mood_reset','mood_status','move_memory','on_memory_prompt','on_prompt','project_context','recall','remember','search_history','style_adjust','style_status','update_project','weave_dream']);
+    assert.deepEqual(names.sort(),['archive_file','dream','feedback','forget','memory_status','mood_event','mood_reset','mood_status','move_memory','on_memory_prompt','on_prompt','project_context','read_archive','read_memory','recall','recall_episode','record_episode','remember','search_archive','search_history','similar_images','style_adjust','style_status','update_project','view_archive_image','weave_dream']);
     await test(async (name,args,fail=false)=>{
       const result=await rpc('tools/call',{name,arguments:args});
       assert.equal(!!result.isError,fail);
@@ -170,7 +170,7 @@ try {
     const send=prompt=>call(globalHook.tool,{prompt,cwd:resolve('chat-a')});
     assert.match((await send('姐姐，我喜欢爵士乐和8-bit像素风格。')).systemMessage,/爵士乐.*像素风/);
     const status=await call('memory_status',{});
-    assert.equal(status.version,'1.0.0');
+    assert.equal(status.version,'1.1.0');
     assert.ok(status.learning.enabled&&status.learning.signals>=2);
     const learned=await call('recall',{query:'爵士乐'});
     assert.ok(learned.matches[0].strength>0.6);
@@ -236,4 +236,23 @@ try {
     assert.equal((await call('recall',{query:'私の猫の名前は？'})).matches[0].note,'My cat is named Luna.');
   });
   console.log('通过。三语记忆跨进程共用原记录，去重与换语言回忆。');
+  await session(async call=>{
+    const turn=await call(globalHook.tool,{prompt:'明天接着画！',cwd:resolve('episode-a')});
+    const ticket=turn.hookSpecificOutput.additionalContext.match(/ticket 为 ([a-f0-9-]{36})/)[1];
+    const ep={ticket,scene:'白兔举爪打招呼',user:'画了举爪打招呼的白兔',assistant:'建议把兔子往右挪，左边留给自己',next:'电脑快没电了，明天继续画'};
+    assert.ok((await call('record_episode',ep)).saved);
+    assert.ok(!(await call('record_episode',ep)).saved);
+  });
+  await session(async call=>{
+    const turn=await call(globalHook.tool,{prompt:'白兔把伞往左边撑，左边留了一个空位。',cwd:resolve('episode-b')});
+    const info=turn.hookSpecificOutput.additionalContext;
+    assert.doesNotMatch(info,/往右挪|继续画/);
+    const cue=info.match(/cue 填 ([a-f0-9-]{36})/)[1];
+    const [ep]=(await call('recall_episode',{cue})).matches;
+    assert.match(ep.note,/用户：画.*助手：建议.*左边.*后续：电脑/);
+    assert.equal((await call('memory_status',{})).episodes.saved,1);
+    assert.ok((await call('forget',{id:ep.id})).removed);
+    assert.deepEqual((await call('recall_episode',{cue})).matches,[]);
+  });
+  console.log('通过。情景票据、跨进程自发联想、核对与遗忘。');
 } finally { unlinkSync(db); }

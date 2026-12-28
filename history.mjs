@@ -82,7 +82,8 @@ export function openHistory(file=historyFile){
     return db.prepare(`SELECT source,count(DISTINCT thread) AS threads,count(*) AS messages,
       sum(role='user') AS users,min(at) AS first,max(at) AS last FROM utterance JOIN conversation ON thread=conversation.id GROUP BY source`).all();
   }
-  function hits(query,source='',limit=6){
+  const neighbors=db.prepare('SELECT seq,role,at,substr(body,1,320) AS excerpt FROM utterance WHERE thread=? AND seq IN (?,?) ORDER BY seq');
+  function hits(query,source='',limit=6,context=false){
     check(valid(query)&&query.length<=120&&(!source||sources.includes(source)),'请输入 1 至 120 字的关键词');
     const q=fold(query.trim());
     // FTS5 的三元索引不能检索一两个汉字，短词用字面包含匹配。
@@ -93,6 +94,7 @@ export function openHistory(file=historyFile){
       JOIN conversation c ON u.thread=c.id WHERE (?='' OR c.source=?) AND ${condition}
       ORDER BY u.at DESC,u.seq DESC LIMIT ?`).all(source,source,param,limit).map(({body,...rest})=>{
         const start=Math.max(0,fold(body).indexOf(q)-85);
+        if(context)rest.context=neighbors.all(rest.thread,rest.seq-1,rest.seq+1);
         return {...rest,excerpt:(start?'…':'')+body.slice(start,start+320)+(body.length>start+320?'…':'')};
       });
   }
